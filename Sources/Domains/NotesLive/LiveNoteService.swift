@@ -7,7 +7,11 @@ public struct LiveNoteService: NoteService {
     private let url: URL
 
     /// Tests pass a file in a temporary directory.
-    public init(url: URL = URL.applicationSupportDirectory.appending(path: "note.txt")) {
+    public init(
+        url: URL = URL.applicationSupportDirectory
+            .appending(path: Bundle.main.bundleIdentifier ?? "App", directoryHint: .isDirectory)
+            .appending(path: "note.txt", directoryHint: .notDirectory)
+    ) {
         self.url = url
     }
 

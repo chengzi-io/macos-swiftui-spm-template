@@ -6,6 +6,11 @@ import Testing
 
 @MainActor
 struct NotesModelTests {
+    @Test func unloadedModelIsNotSaved() {
+        let model = NotesModel(service: MockNoteService(text: "Grapefruit"))
+        #expect(!model.isSaved)
+    }
+
     @Test func loadShowsTheSavedNote() async {
         let model = NotesModel(service: MockNoteService(text: "Grapefruit"))
         await model.load()
@@ -41,6 +46,14 @@ struct NotesModelTests {
         model.text = "Peel"
         await model.save()
         #expect(await service.text == "Grapefruit")
+    }
+
+    @Test func failedLoadLeavesModelUnsaved() async {
+        let failure = NoteError.loadFailed(CocoaError(.fileReadCorruptFile))
+        let model = NotesModel(service: MockNoteService(text: "Grapefruit", failure: failure))
+        await model.load()
+        #expect(model.errorMessage != nil)
+        #expect(!model.isSaved)
     }
 
     @Test func failedSaveKeepsTheEdit() async {

@@ -14,7 +14,7 @@ actions=${GITHUB_ACTIONS:-}
 ref=${GITHUB_REF:-}
 repository=${GITHUB_REPOSITORY:-}
 
-source "$(dirname "$0")/../common.sh"
+source "$(dirname "$0")/_common.sh"
 
 command -v git-cliff >/dev/null ||
     die "git-cliff missing; run: brew install git-cliff (CI downloads a pinned copy)"

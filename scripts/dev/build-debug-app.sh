@@ -5,7 +5,7 @@
 
 source "$(dirname "$0")/../common.sh"
 
-[[ $# -eq 0 ]] || die "usage: build.sh (takes no arguments)"
+[[ $# -eq 0 ]] || die "usage: build-debug-app.sh (takes no arguments)"
 
 log "xcodebuild Debug ($VERSION build $BUILD_NUMBER)"
 xcodebuild build -quiet -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME_NAME" \

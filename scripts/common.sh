@@ -26,7 +26,9 @@ if [[ -z $VERSION ]]; then
     VERSION=${VERSION#v}
     [[ -n $VERSION ]] || VERSION=0.0.0
 fi
-BUILD_NUMBER=$(git rev-list --count HEAD)
+# A fresh clone of a new repository has no commit yet, so the count is 0 rather than
+# an error from git.
+BUILD_NUMBER=$(git rev-list --count HEAD 2>/dev/null || echo 0)
 DEBUG_APP="$DERIVED_DATA/Build/Products/Debug/$APP_NAME.app"
 # Every Swift source: swift format formats and lints these, lint-rules.sh checks them. All
 # of App/: an extension's target gets its own folder there.
@@ -46,6 +48,28 @@ log() {
 # five columns, then the text.
 say() {
     printf '%-5s %s\n' "$1" "$2"
+}
+
+# version_lt A B: true when the dot-separated version A is older than B, comparing the
+# numeric parts in order: 26.1 < 26.2, 26 == 26.0, 9.10 > 9.9, and a missing part counts
+# as 0. On false it returns 1, so call it in an if; a bare call would end a `set -e` script.
+version_lt() {
+    local i a b count
+    local -a a_parts b_parts
+    local IFS=.
+    read -r -a a_parts <<<"$1"
+    read -r -a b_parts <<<"$2"
+    count=${#a_parts[@]}
+    ((count >= ${#b_parts[@]})) || count=${#b_parts[@]}
+    for ((i = 0; i < count; i++)); do
+        a=${a_parts[i]:-0}
+        b=${b_parts[i]:-0}
+        if ((10#$a != 10#$b)); then
+            ((10#$a < 10#$b))
+            return
+        fi
+    done
+    return 1
 }
 
 # deployment_target [xcconfig]: prints the MACOSX_DEPLOYMENT_TARGET the xcconfig sets
@@ -77,31 +101,4 @@ find_identity() {
     local pattern=$1
     security find-identity -v -p codesigning |
         awk -v pattern="$pattern" -v team="($TEAM_ID)" '$0 ~ pattern && index($0, team) { print $2; exit }'
-}
-
-# The paths and the signing that only a release needs.
-ARCHIVE="$DERIVED_DATA/$APP_NAME.xcarchive"
-RELEASE_APP="dist/$APP_NAME.app"
-RELEASE_DMG="dist/$APP_NAME-$VERSION.dmg"
-
-# Prints SUPublicEDKey from App/Configs/Info.plist, the key installed copies check
-# updates against; empty until scripts/setup/sparkle-key.sh writes it.
-sparkle_public_key() {
-    local key
-    key=$(plutil -extract SUPublicEDKey raw App/Configs/Info.plist) ||
-        die "no SUPublicEDKey in App/Configs/Info.plist"
-    echo "$key"
-}
-
-# Prints the codesign identity for Developer ID builds: "-" (ad-hoc) when TEAM_ID is
-# empty, otherwise the team's Developer ID Application certificate.
-signing_identity() {
-    if [[ -z ${TEAM_ID:-} ]]; then
-        echo "-"
-        return
-    fi
-    local id
-    id=$(find_identity "Developer ID Application")
-    [[ -n $id ]] || die "no 'Developer ID Application' identity for team $TEAM_ID in the keychain"
-    echo "$id"
 }

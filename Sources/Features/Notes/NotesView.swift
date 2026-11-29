@@ -18,22 +18,24 @@ public struct NotesView: View {
             HStack {
                 Text("\(model.wordCount) words", bundle: .module)
                 Spacer()
-                Group {
-                    if model.isSaved {
-                        Text("Saved", bundle: .module)
-                    } else {
-                        Text("Edited", bundle: .module)
+                if model.isLoaded {
+                    Group {
+                        if model.isSaved {
+                            Text("Saved", bundle: .module)
+                        } else {
+                            Text("Edited", bundle: .module)
+                        }
                     }
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("notes.status")
                 }
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("notes.status")
                 Button {
                     Task { await model.save() }
                 } label: {
                     Text("Save", bundle: .module)
                 }
                 .keyboardShortcut("s")
-                .disabled(model.isSaved || model.isSaving)
+                .disabled(!model.isLoaded || model.isSaved || model.isSaving)
                 .accessibilityIdentifier("notes.save")
             }
             .padding(.horizontal, 12)
@@ -54,6 +56,8 @@ public struct NotesView: View {
     }
 }
 
-#Preview {
-    NotesView(model: NotesModel(service: MockNoteService(text: "Grapefruits are a large citrus fruit.")))
-}
+#if DEBUG
+    #Preview {
+        NotesView(model: NotesModel(service: MockNoteService(text: "Grapefruits are a large citrus fruit.")))
+    }
+#endif

@@ -14,13 +14,13 @@ public final class NotesModel {
 
     private var savedText = ""
     private var isLoading = false
-    private let service: any NoteService
+    @ObservationIgnored private let service: any NoteService
 
     public init(service: any NoteService) {
         self.service = service
     }
 
-    public var isSaved: Bool { text == savedText }
+    public var isSaved: Bool { isLoaded && text == savedText }
     public var wordCount: Int { WordCount.of(text) }
 
     /// Every window calls this as it appears; once the note is read, later calls do
@@ -35,6 +35,7 @@ public final class NotesModel {
             savedText = text
             isLoaded = true
         } catch {
+            guard !Task.isCancelled else { return }
             Log.notes.error("load failed: \(String(describing: error))")
             errorMessage = error.message
         }
