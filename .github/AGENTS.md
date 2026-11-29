@@ -1,28 +1,19 @@
 # .github
 
-Rules for the workflows, templates and repository settings files. Supplements the root
-[AGENTS.md](../AGENTS.md); contributor guide: [CONTRIBUTING.md](CONTRIBUTING.md).
+Rules for GitHub Actions workflows and repository templates. Supplements [AGENTS.md](../AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | File | Runs |
-|---|---|
-| `workflows/ci.yml` | every PR: `make ci` and `make test-ui` on `macos-26`; shellcheck and actionlint on Linux |
-| `workflows/pr-title.yml` | every PR: the title follows Conventional Commits, since it becomes the squash commit |
-| `workflows/release.yml` | by hand, Actions → **Run workflow**: builds, signs and checks the app and leaves a draft release; the developer tests the DMG and publishes it |
-| `dependabot.yml` | security updates for Swift packages; weekly bumps of the pinned actions |
+| --- | --- |
+| `workflows/ci.yml` | PRs: `make ci`, `make test-ui`, ad-hoc release build on `macos-26`; `shellcheck` + `actionlint` on Linux |
+| `workflows/pr-title.yml` | PRs: validates Conventional Commit title (used as squash commit) |
+| `workflows/release.yml` | manual `workflow_dispatch`: computes version/notes, signs, notarizes, verifies and drafts GitHub Release |
+| `dependabot.yml` | SwiftPM security updates and weekly pinned-action bumps |
 
 ## Rules
 
-- Pin every action to a full commit SHA with its version in a comment (`uses: owner/action@<sha> # v1.2.3`); dependabot bumps both.
-- Select Xcode from `.xcode-version`, the only place its version is written; never hard-code it in a workflow.
-- Run the Mac jobs on `macos-26`: GitHub's `macos-15` image (15.7.9) crashes in Xcode 26 compiling `AppIcon.icon`.
-- Keep `run:` steps short: logic belongs in a `make` target or a script in `scripts/`, which runs locally too.
-- Give each workflow `permissions: contents: read` and raise it only in the job that needs more.
-- Pass secrets to a step through `env:`, never inline in `run:`; `release.yml` only reaches them through the `release` environment.
-- Run `actionlint` after editing a workflow; CI runs version 1.7.12.
-
-## Never
-
-| Do not | Because |
-|---|---|
-| change repository settings, secrets or branch protection without the user's go-ahead | they are the user's; `make github-settings` changes the settings, and from then on `main` only takes PRs, admins included: tell them first |
-| check out or run PR code in a `pull_request_target` workflow (`pr-title.yml` reads only the title) | it runs with the base repository's token and secrets |
+- Pin every action to a full commit SHA with version comment (`uses: owner/action@<sha> # vX.Y.Z`).
+- Read Xcode version from `.xcode-version` (never hard-code) and run macOS jobs on `macos-26` (`macos-15` runner crashes Xcode 26 on `AppIcon.icon`).
+- Keep `run:` steps thin: put logic in `make` targets or `scripts/`.
+- Default to `permissions: contents: read`; raise only per job. Pass secrets via `env:` and keep release secrets in the `release` environment.
+- Never check out or execute PR code in a `pull_request_target` workflow.
+- Validate edits with `actionlint` (via `make lint`). Never change repo settings/branch protection without user consent.

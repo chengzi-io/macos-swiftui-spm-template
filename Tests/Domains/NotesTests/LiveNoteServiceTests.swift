@@ -5,8 +5,16 @@ import Testing
 
 /// The live service against the file system, each test in a directory of its own: what
 /// a mock cannot show is how the service reads the files it finds.
-struct LiveNoteServiceTests {
-    let url = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "note.txt")
+final class LiveNoteServiceTests: Sendable {
+    private let directory = URL.temporaryDirectory.appending(
+        path: "LiveNoteServiceTests-\(UUID().uuidString)",
+        directoryHint: .isDirectory
+    )
+    private var url: URL { directory.appending(path: "note.txt") }
+
+    deinit {
+        try? FileManager.default.removeItem(at: directory)
+    }
 
     @Test func missingFileIsAnEmptyNote() async throws {
         #expect(try await LiveNoteService(url: url).load() == "")

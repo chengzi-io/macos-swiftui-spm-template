@@ -6,12 +6,19 @@
 
 source "$(dirname "$0")/../common.sh"
 
-app=$(scripts/dev/build.sh)
+app=$(scripts/dev/build-debug-app.sh)
 if ! output=$(tty); then
     output="$ROOT/.build/run.log"
     : >"$output"
     log "no terminal; app output goes to $output"
 fi
 
-trap 'pkill -f "$ROOT/$app/Contents/MacOS/$APP_NAME" || true' INT TERM
+exec_path="$ROOT/$app/Contents/MacOS/$APP_NAME"
+cleanup() {
+    local pid
+    while IFS= read -r pid; do
+        [[ -z $pid ]] || kill "$pid" 2>/dev/null || true
+    done < <(ps -ax -o pid=,comm= | awk -v path="$exec_path" '{ pid = $1; sub(/^[[:space:]]*[0-9]+[[:space:]]+/, ""); if ($0 == path) print pid }')
+}
+trap cleanup INT TERM
 open -n -W --env OS_ACTIVITY_DT_MODE=YES --stdout "$output" --stderr "$output" "$app" --args "$@"

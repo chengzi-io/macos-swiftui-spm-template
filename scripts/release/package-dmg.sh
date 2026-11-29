@@ -3,10 +3,10 @@
 # Finder window, signed with the Developer ID unless TEAM_ID is empty, notarized, then
 # checked as a user gets it. Prints the DMG path on stdout.
 
-source "$(dirname "$0")/../common.sh"
+source "$(dirname "$0")/_common.sh"
 
 app=$RELEASE_APP
-[[ -d $app ]] || die "no app at $app; run scripts/release/app.sh first"
+[[ -d $app ]] || die "no app at $app; run scripts/release/archive-and-sign-app.sh first"
 dmg=$RELEASE_DMG
 
 tmp=$(mktemp -d)
@@ -46,7 +46,7 @@ mkdir -p "$mount"
 hdiutil attach -quiet -nobrowse -readonly -noverify -mountpoint "$mount" "$dmg"
 [[ $(readlink "$mount/Applications") == /Applications ]] || die "$dmg has no Applications link"
 mounted_app="$mount/$APP_NAME.app"
-scripts/dev/smoke.sh "$mounted_app"
+scripts/dev/smoke-test-app.sh "$mounted_app"
 if [[ -n ${TEAM_ID:-} ]]; then
     spctl --assess --type open --context context:primary-signature -v "$dmg"
     spctl --assess --type execute -v "$mounted_app"

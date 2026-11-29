@@ -3,7 +3,7 @@
 # TEAM_ID and the hardened runtime, or ad-hoc without one. Prints the .app path on
 # stdout. $VERSION (scripts/common.sh) and the commit count become the version.
 
-source "$(dirname "$0")/../common.sh"
+source "$(dirname "$0")/_common.sh"
 
 public_key=$(sparkle_public_key)
 [[ -n ${GITHUB_REPOSITORY:-} && -n $public_key ]] ||
@@ -42,16 +42,29 @@ if [[ $identity != "-" ]]; then
 fi
 
 log "codesign (identity: $identity)"
-# Inside out, no --deep: nested code keeps its own entitlements.
+# Inside out, no --deep: nested code keeps its own entitlements. A bundle without the
+# frameworks, XPC services, plug-ins or helpers below just signs the app itself.
 shopt -s nullglob
 for framework in "$app"/Contents/Frameworks/*.framework; do
-    for nested in "$framework"/Versions/Current/XPCServices/*.xpc "$framework"/Versions/Current/*.app \
+    for nested in "$framework"/Versions/Current/XPCServices/*.xpc \
+        "$framework"/Versions/Current/Helpers/* "$framework"/Versions/Current/*.app \
         "$framework"/Versions/Current/Autoupdate; do
         if [[ -e $nested ]]; then
             codesign "${sign_args[@]}" --preserve-metadata=entitlements "$nested"
         fi
     done
     codesign "${sign_args[@]}" "$framework"
+done
+for nested in "$app"/Contents/Frameworks/*.dylib; do
+    if [[ -e $nested ]]; then
+        codesign "${sign_args[@]}" "$nested"
+    fi
+done
+for nested in "$app"/Contents/PlugIns/*.appex \
+    "$app"/Contents/Library/LoginItems/*.app "$app"/Contents/Helpers/*; do
+    if [[ -e $nested ]]; then
+        codesign "${sign_args[@]}" --preserve-metadata=entitlements "$nested"
+    fi
 done
 shopt -u nullglob
 # An app without entitlements gets an empty file, and codesign crashes on one.

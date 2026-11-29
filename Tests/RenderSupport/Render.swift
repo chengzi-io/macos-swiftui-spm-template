@@ -10,6 +10,7 @@ import Testing
 /// display would otherwise give 1x images.
 public func render(
     _ view: some View,
+    size: CGSize? = nil,
     appearance: NSAppearance.Name = .aqua,
     filePath: String = #filePath,
     function: String = #function
@@ -17,7 +18,11 @@ public func render(
     // Controls follow the Mac's settings, so a Mac set to a purple accent or to always
     // show scroll bars would draw them. Pin what a CI runner draws, for this process
     // only: the blue accent (4) and scroll bars only while scrolling.
-    var arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+    let previousArguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+    defer {
+        UserDefaults.standard.setVolatileDomain(previousArguments, forName: UserDefaults.argumentDomain)
+    }
+    var arguments = previousArguments
     arguments["AppleAccentColor"] = 4
     arguments["AppleShowScrollBars"] = "WhenScrolling"
     UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
@@ -25,13 +30,15 @@ public func render(
     // transparent pixels.
     let hosting = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
     hosting.appearance = NSAppearance(named: appearance)
-    let size = hosting.fittingSize
-    hosting.frame = CGRect(origin: .zero, size: size)
+    let renderSize = size ?? hosting.fittingSize
+    try #require(renderSize.width > 0 && renderSize.height > 0, "Render size must be non-empty: \(renderSize)")
+    hosting.frame = CGRect(origin: .zero, size: renderSize)
+    hosting.layoutSubtreeIfNeeded()
     let bitmap = try #require(
         NSBitmapImageRep(
             bitmapDataPlanes: nil,
-            pixelsWide: Int(size.width * 2),
-            pixelsHigh: Int(size.height * 2),
+            pixelsWide: Int(renderSize.width * 2),
+            pixelsHigh: Int(renderSize.height * 2),
             bitsPerSample: 8,
             samplesPerPixel: 4,
             hasAlpha: true,
@@ -41,8 +48,29 @@ public func render(
             bitsPerPixel: 0
         )
     )
-    bitmap.size = size
+    bitmap.size = renderSize
     hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
+
+    let data = try #require(bitmap.bitmapData)
+    let bytesPerPixel = bitmap.bitsPerPixel / 8
+    let bytesPerRow = bitmap.bytesPerRow
+    let width = bitmap.pixelsWide
+    let height = bitmap.pixelsHigh
+    try #require(bytesPerPixel == 4 && width > 0 && height > 0)
+    let firstPixel = (data[0], data[1], data[2], data[3])
+    var hasDistinctPixels = false
+    scan: for y in 0..<height {
+        let row = y * bytesPerRow
+        for x in 0..<width {
+            let offset = row + x * bytesPerPixel
+            if (data[offset], data[offset + 1], data[offset + 2], data[offset + 3]) != firstPixel {
+                hasDistinctPixels = true
+                break scan
+            }
+        }
+    }
+    #expect(hasDistinctPixels, "Rendered image is completely uniform")
+
     let png = try #require(bitmap.representation(using: .png, properties: [:]))
 
     let file = URL(filePath: filePath)

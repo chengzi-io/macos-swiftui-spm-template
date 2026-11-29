@@ -17,10 +17,10 @@ say ok "xcode-select: $developer_dir"
 xcode_version=$(xcodebuild -version | awk 'NR == 1 { print $2 }')
 if [[ $xcode_version == "$pinned_xcode" ]]; then
     say ok "Xcode $xcode_version (.xcode-version)"
+elif version_lt "$xcode_version" "$pinned_xcode"; then
+    die "Xcode $xcode_version found; this repo needs Xcode $pinned_xcode (.xcode-version) or newer"
 elif [[ -n ${CI:-} ]]; then
     die "Xcode $xcode_version selected; .xcode-version pins $pinned_xcode"
-elif ((${xcode_version%%.*} < ${pinned_xcode%%.*})); then
-    die "Xcode $xcode_version found; this repo needs Xcode $pinned_xcode (.xcode-version)"
 else
     say warn "Xcode $xcode_version: CI builds with Xcode $pinned_xcode (.xcode-version); results can differ"
 fi

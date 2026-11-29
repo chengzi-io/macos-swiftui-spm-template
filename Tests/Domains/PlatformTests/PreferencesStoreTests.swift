@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Platform
 import PlatformLive
 import Testing
@@ -29,26 +30,25 @@ extension PreferenceKey where Value == Window {
     fileprivate static var window: Self { Self("window", default: Window(width: 400, title: "Default")) }
 }
 
-/// The live store against a throwaway UserDefaults suite, which each test empties again,
-/// and the mock, which must convert values the same way. One suite name, serialized: a
-/// removed domain still leaves its empty plist in ~/Library/Preferences, and a name per
-/// test would leave one per run.
+/// The live store against an isolated throwaway UserDefaults suite per test instance,
+/// and the mock, which must convert values the same way.
 @MainActor
-@Suite(.serialized)
 final class PreferencesStoreTests {
-    private let suite = "io.example.PreferencesStoreTests"
+    private let suite =
+        "io.tests.PreferencesStoreTests.\(ProcessInfo.processInfo.processIdentifier).\(UUID().uuidString)"
     private let defaults: UserDefaults
 
     init() throws {
         defaults = try #require(UserDefaults(suiteName: suite))
-        // A crashed run leaves its values behind.
-        defaults.removePersistentDomain(forName: suite)
     }
 
     deinit {
         // Any instance removes a domain by name; `defaults` is not Sendable, and deinit
         // is nonisolated.
         UserDefaults().removePersistentDomain(forName: suite)
+        let plist = FileManager.default.homeDirectoryForCurrentUser
+            .appending(path: "Library/Preferences/\(suite).plist")
+        try? FileManager.default.removeItem(at: plist)
     }
 
     @Test(arguments: [Store.mock, .live])
@@ -92,6 +92,27 @@ final class PreferencesStoreTests {
         #expect(preferences[.window] == Window(width: 400, title: "Default"))
     }
 
+    @Test(arguments: [Store.mock, .live])
+    func observationNotifiesOnWriteAndRemove(store: Store) async {
+        let preferences = make(store)
+        await confirmation { written in
+            withObservationTracking {
+                _ = preferences[.name]
+            } onChange: {
+                written()
+            }
+            preferences[.name] = "Grapefruit"
+        }
+        await confirmation { removed in
+            withObservationTracking {
+                _ = preferences[.name]
+            } onChange: {
+                removed()
+            }
+            preferences.removeValue(for: .name)
+        }
+    }
+
     @Test func liveStoresRawValuesUnderTheKeyName() {
         let preferences = LivePreferencesStore(defaults: defaults)
         preferences[.appearance] = .dark
@@ -100,7 +121,6 @@ final class PreferencesStoreTests {
         #expect(defaults.integer(forKey: "size") == 2)
     }
 
-    /// The key is the one LiveAppearanceService wrote, so an earlier choice carries over.
     @Test func liveReadsAValueStoredBeforeTheStore() {
         defaults.set("light", forKey: "appearance")
         #expect(LivePreferencesStore(defaults: defaults)[.appearance] == .light)

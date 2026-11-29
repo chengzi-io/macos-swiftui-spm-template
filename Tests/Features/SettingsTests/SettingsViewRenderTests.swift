@@ -17,15 +17,14 @@ struct SettingsViewRenderTests {
         try render(settings(), appearance: .darkAqua)
     }
 
-    @Test func generalChinese() throws {
+    // `swift test` renders English labels while testing the "简体中文" display string.
+    @Test func generalChineseLanguageName() throws {
         try render(settings(languageIdentifier: "zh-Hans"))
     }
 
     private func settings(languageIdentifier: String = "en") -> GeneralSettingsView {
         let model = SettingsModel(
-            updater: MockUpdaterService(),
-            preferences: MockPreferencesStore(),
-            appearance: MockAppearanceService(),
+            platform: .mock(),
             languageIdentifier: languageIdentifier
         )
         return GeneralSettingsView(model: model, version: "1.2.0 (345)")

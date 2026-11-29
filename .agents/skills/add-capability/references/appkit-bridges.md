@@ -20,10 +20,10 @@ Move to step 3 when SwiftUI keeps resetting what step 2 set, or when the workaro
 starts to depend on timing, notifications or delays. Never swizzle, call private API or
 poll to reapply a value.
 
-Steps 1 and 2 are representables, and they live in an `AppKitBridge` target that
-features depend on (`make lint` rejects them in a feature). It is a kit: it knows
-nothing of the app. Create it the first time: `Sources/Kits/AppKitBridge/`, and in
-`Package.swift`
+Steps 1 and 2 are representables, and reusable wrappers belong in an `AppKitBridge` kit
+target that features depend on (keeping features decoupled from AppKit; `make lint`
+forbids `import AppKit` in domain Core targets). Create it the first time:
+`Sources/Kits/AppKitBridge/`, and in `Package.swift`
 `.target(name: "AppKitBridge", path: "Sources/Kits/AppKitBridge", swiftSettings: ui)`.
 
 Step 2 reads the window from a view placed in it:

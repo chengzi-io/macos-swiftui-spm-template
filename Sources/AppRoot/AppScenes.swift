@@ -2,8 +2,9 @@ import NotesFeature
 import SettingsFeature
 import SwiftUI
 
-/// Every window, menu command and the Settings scene. The app target's `@main`
-/// only builds the services and hands them over.
+/// Every window, menu command and the Settings scene. For multi-window areas that need
+/// independent state per window, pass a view that owns `@State` created via a factory on
+/// `AppModel` (such as `model.makeNotesModel()`).
 public struct AppScenes: Scene {
     private let model: AppModel
 

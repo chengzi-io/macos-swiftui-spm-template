@@ -1,3 +1,4 @@
+import Observation
 import Platform
 import Testing
 
@@ -5,18 +6,18 @@ import Testing
 
 @MainActor
 struct SettingsModelTests {
-    @Test func launchAppliesTheSavedAppearance() {
+    @Test func initReadsSavedAppearanceWithoutApplying() {
         let service = MockAppearanceService()
         let model = makeModel(preferences: MockPreferencesStore(values: ["appearance": "dark"]), appearance: service)
         #expect(model.appearance == .dark)
-        #expect(service.applied == [.dark])
+        #expect(service.applied.isEmpty)
     }
 
     @Test func nothingSavedFollowsTheSystem() {
         let service = MockAppearanceService()
         let model = makeModel(appearance: service)
         #expect(model.appearance == .system)
-        #expect(service.applied == [.system])
+        #expect(service.applied.isEmpty)
     }
 
     @Test func choosingAnAppearanceSavesAndAppliesIt() {
@@ -25,7 +26,23 @@ struct SettingsModelTests {
         let model = makeModel(preferences: preferences, appearance: service)
         model.appearance = .light
         #expect(preferences[.appearance] == .light)
-        #expect(service.applied == [.system, .light])
+        #expect(service.applied == [.light])
+    }
+
+    @Test func externalPreferenceWriteUpdatesAppearanceAndNotifiesObservers() async {
+        let preferences = MockPreferencesStore()
+        let model = makeModel(preferences: preferences)
+
+        await confirmation { changed in
+            withObservationTracking {
+                _ = model.appearance
+            } onChange: {
+                changed()
+            }
+            preferences[.appearance] = .dark
+        }
+
+        #expect(model.appearance == .dark)
     }
 
     @Test(arguments: [("en", "English"), ("zh-Hans", "简体中文")])
@@ -39,9 +56,7 @@ struct SettingsModelTests {
         languageIdentifier: String = "en"
     ) -> SettingsModel {
         SettingsModel(
-            updater: MockUpdaterService(),
-            preferences: preferences,
-            appearance: appearance,
+            platform: PlatformServices.mock(preferences: preferences, appearance: appearance),
             languageIdentifier: languageIdentifier
         )
     }

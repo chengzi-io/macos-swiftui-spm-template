@@ -95,7 +95,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ steps.prepare.outputs.version }}
         run: |
-          url=$(scripts/release/draft.sh "v$RELEASE_VERSION")
+          url=$(scripts/release/create-draft-release.sh "v$RELEASE_VERSION")
           {
             echo "Draft release: $url"
             echo

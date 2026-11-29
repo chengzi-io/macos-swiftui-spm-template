@@ -19,7 +19,9 @@ public struct CheckForUpdatesButton: View {
     }
 }
 
-#Preview {
-    CheckForUpdatesButton(updater: MockUpdaterService())
-        .padding()
-}
+#if DEBUG
+    #Preview {
+        CheckForUpdatesButton(updater: MockUpdaterService())
+            .padding()
+    }
+#endif

@@ -1,48 +1,24 @@
 # Tests
 
-Swift Testing unit tests and render tests for the package. Supplements the root
-[AGENTS.md](../AGENTS.md).
+Swift Testing unit and render tests. Supplements [AGENTS.md](../AGENTS.md).
 
 ## Layout
 
-| Path | Tests |
-|---|---|
-| `Tests/Domains/<Domain>Tests/` | a domain's Core logic, and its Live services that have logic of their own |
-| `Tests/Features/<Name>Tests/` | target `<Name>FeatureTests`: the feature's models and render tests |
-| `Tests/RenderSupport/` | not tests: `render` draws views to PNG for the render tests |
-| `App/UITests/` | XCUITest for a few critical flows only |
+| Path | Covers |
+| --- | --- |
+| `Tests/AppRootTests/` | `AppModel` startup lifecycle (`start()`), wiring and window factories |
+| `Tests/Domains/<Domain>Tests/` | domain Core logic and Live services with non-trivial I/O/parsing |
+| `Tests/Features/<Name>Tests/` | `<Name>ModelTests` and `<Name>ViewRenderTests` |
+| `Tests/RenderSupport/` | `render(_:size:appearance:)` helper writing `.build/renders/<file>/<test>.png` |
+| `App/UITests/` | XCUITest for a few critical end-to-end flows (`UI_TESTING=1`, mocks only) |
 
-- Every test target is listed in the `App` scheme's Test action; `make lint` fails on one that is missing.
+## Rules
 
-## Write
-
-- Use Swift Testing (`@Test`, `#expect`, `try #require`), not XCTest; XCTest is only for `App/UITests/`.
-- Test models and services with the mocks from their Core, passed in through `init` (`<Name>Model(service: Mock<Name>Service(…))`).
-- Time comes from an injected `Clock`: no `Date()`, no `Task.sleep`, no waiting on the wall clock.
-- A Live service with logic of its own (a missing file read as empty) is tested against the real thing, in a temporary directory or a local stub (`Live<Name>ServiceTests`). One that only forwards to a framework needs no such test.
-- `swift test` does not compile asset or string catalogs: never assert localized text or images; `make smoke` covers resources in the built `.app`.
-
-## Render tests
-
-- Each screen in the states that tell it apart (empty, filled, error), light and dark, in English (`<Name>ViewRenderTests`).
-- `render` writes `.build/renders/<test file>/<test>.png`. After changing a view, run `make test` and look at its images: nothing compares them.
-- An `.alert` or a sheet has no window to draw in, so it never shows in a render.
-- CI uploads them as the `renders` artifact: `gh run download <run id> -n renders`.
-
-## Never
-
-| Do not | Because |
-|---|---|
-| delete or loosen an assertion to make a test pass | the test exists to fail when behavior changes; fix the code or ask the user |
-| `Task.sleep` or a polling loop in a test (`make lint` rejects `Task.sleep`) | slow and flaky; await the call, use `confirmation`, or advance a test clock |
-| `.disabled` or `withKnownIssue` without a link to an issue | a skipped test is forgotten |
-
-## Flaky tests
-
-Reproduce in a loop, find the cause, then fix it; do not retry or skip:
-`for i in {1..20}; do swift test --filter <Name>ModelTests || break; done`
-
-## UI tests
-
-`make test-ui` takes over the mouse and keyboard: run it only when the user asks. GitHub CI
-runs it on every PR. The app launches with `UI_TESTING=1` and uses mocks only.
+- Use Swift Testing (`@Test`, `#expect`, `try #require`); XCTest is for `App/UITests/` only.
+- Keep every test process- and worktree-isolated: use unique `UserDefaults` suite names and temp directories per instance and clean both up in `deinit` so parallel agents never collide.
+- Inject mocks and test clocks through `init`; never hit real network, wall clock or `Task.sleep`.
+- Every test target must be listed in `App.xcscheme` (checked by `make lint`).
+- `swift test` does not compile asset or string catalogs; assert logic and keys, and rely on `make lint` + `make smoke` for catalog integrity.
+- Render tests cover distinct visual states (light/dark, optional fixed `size:` for wrapping) and assert positive size and non-blank pixels. `.alert` and sheets need a window and do not render off-screen.
+- Never `.disabled` or `withKnownIssue` without an issue link; fix flaky tests by reproducing in a loop (`for i in {1..20}; do swift test --filter <Suite> || break; done`).
+- Run `make test-ui` only when asked (drives real mouse/keyboard; CI runs it on every PR).

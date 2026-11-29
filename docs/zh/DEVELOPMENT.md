@@ -5,16 +5,6 @@
 
 ## 日常循环
 
-```mermaid
-flowchart LR
-    setup["make setup<br/>once per clone"] --> edit["edit"]
-    edit --> test["make test<br/>seconds"]
-    test -->|fails| edit
-    test --> look["look at the renders<br/>of changed views"]
-    look --> ci["make ci<br/>before a PR"]
-    ci --> pr["PR: Conventional<br/>Commit title"]
-```
-
 1. `make setup` 一次：检查工具链，装好 git 钩子。
 2. 每次改完都跑 `make test`。它的渲染测试把每个画面、明暗两套画到
    `.build/renders/<test file>/<test>.png`。没有谁去比对它们：打开你改过的那些视图的图片看。
@@ -28,8 +18,8 @@ CI 会把它在 macOS 26 上画的那些渲染图作为这次运行的 `renders`
 
 ## 命令
 
-`make help` 列出入口；你天天用的是下面这些。`make build`、`make
-smoke` 和 `make lint-assets` 是 `make ci` 的步骤，所以 `make help` 里没有它们；它们单独也能跑。
+`make help` 列出入口。`make build`、`make smoke` 和 `make lint-assets` 是 `make ci` 的步骤，
+所以 `make help` 里没有它们；它们单独也能跑。
 
 | 命令 | 做什么 | 什么时候 |
 | --- | --- | --- |
@@ -40,7 +30,7 @@ smoke` 和 `make lint-assets` 是 `make ci` 的步骤，所以 `make help` 里�
 | `make test` | 包的单元测试和渲染测试，不构建应用 | 每次改完 |
 | `make run` | 构建并启动 debug 版应用，日志打在终端里 | 想试一个改动 |
 | `make fmt` | 就地格式化 Swift 源码 | 提交之前 |
-| `make lint` | 格式化和 `scripts/dev/lint-rules.sh` | `make ci` 的一部分 |
+| `make lint` | 格式化和 `scripts/lint/checks/` 下的各项检查 | `make ci` 的一部分 |
 | `make lint-assets` | 用 actool 编译 asset catalog 和 `AppIcon.icon`，任何警告都失败 | 改了图标之后；`make ci` 的一部分 |
 | `make build` | 构建 debug 版 .app，ad-hoc 签名 | 想确认 app target 能构建 |
 | `make ci` | lint、test、lint-assets、build、smoke | 开 PR 之前 |

@@ -5,7 +5,7 @@ import SwiftUI
 /// The General tab: appearance, language, and the Updates section.
 struct GeneralSettingsView: View {
     @Bindable var model: SettingsModel
-    /// `CFBundleShortVersionString (CFBundleVersion)`, which scripts/dev/build.sh writes.
+    /// `CFBundleShortVersionString (CFBundleVersion)`, which scripts/dev/build-debug-app.sh writes.
     let version: String
     @Environment(\.openURL) private var openURL
 
@@ -91,13 +91,11 @@ struct GeneralSettingsView: View {
     }
 }
 
-#Preview {
-    GeneralSettingsView(
-        model: SettingsModel(
-            updater: MockUpdaterService(),
-            preferences: MockPreferencesStore(),
-            appearance: MockAppearanceService()
-        ),
-        version: "1.2.0 (345)"
-    )
-}
+#if DEBUG
+    #Preview {
+        GeneralSettingsView(
+            model: SettingsModel(platform: .mock()),
+            version: "1.2.0 (345)"
+        )
+    }
+#endif
