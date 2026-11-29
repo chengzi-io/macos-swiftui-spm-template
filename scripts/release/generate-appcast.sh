@@ -6,11 +6,11 @@
 # EdDSA private key: SPARKLE_ED_PRIVATE_KEY (CI) or the keychain entry created by
 # scripts/setup/sparkle-key.sh (account = BUNDLE_ID).
 
-source "$(dirname "$0")/../common.sh"
+source "$(dirname "$0")/_common.sh"
 
 releases_url="https://github.com/$GITHUB_REPOSITORY/releases"
 dmg=$RELEASE_DMG
-[[ -f $dmg ]] || die "no DMG at $dmg; run scripts/release/dmg.sh first"
+[[ -f $dmg ]] || die "no DMG at $dmg; run scripts/release/package-dmg.sh first"
 public_key=$(sparkle_public_key)
 
 swift package resolve >&2

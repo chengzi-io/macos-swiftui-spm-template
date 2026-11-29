@@ -21,7 +21,10 @@ let package = Package(
     products: [
         // The one product the Xcode app target links: every module MainApp imports. A new
         // domain's targets join it here, so the Xcode project never changes.
-        .library(name: "AppModules", targets: ["AppRoot", "Notes", "NotesLive", "Platform", "PlatformLive"])
+        .library(name: "AppModules", targets: ["AppRoot", "Notes", "NotesLive", "Platform", "PlatformLive"]),
+        // A domain on its own, for an extension or widget that must not link the app.
+        .library(name: "PlatformDomain", targets: ["Platform", "PlatformLive"]),
+        .library(name: "NotesDomain", targets: ["Notes", "NotesLive"]),
     ],
     dependencies: [
         .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0")
@@ -104,6 +107,18 @@ let package = Package(
                 "RenderSupport",
             ],
             path: "Tests/Features/SettingsTests",
+            swiftSettings: ui
+        ),
+        .testTarget(
+            name: "AppRootTests",
+            dependencies: [
+                "AppRoot",
+                "Notes",
+                "NotesFeature",
+                "Platform",
+                "SettingsFeature",
+            ],
+            path: "Tests/AppRootTests",
             swiftSettings: ui
         ),
     ]

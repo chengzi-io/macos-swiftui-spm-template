@@ -69,8 +69,8 @@ jobs:
       - name: Build the release ad-hoc
         run: |
           plutil -replace SUPublicEDKey -string AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= App/Configs/Info.plist
-          scripts/release/app.sh
-          scripts/release/dmg.sh
+          scripts/release/archive-and-sign-app.sh
+          scripts/release/package-dmg.sh
 
   scripts:
     name: Lint scripts and workflows

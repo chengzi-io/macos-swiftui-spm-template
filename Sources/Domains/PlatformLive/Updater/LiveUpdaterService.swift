@@ -3,16 +3,14 @@ import Observation
 import Platform
 import Sparkle
 
-/// Sparkle's standard updater. Debug builds never start it, so a build under development
-/// never offers to replace itself with the latest release.
+/// Sparkle's standard updater. Created dormant in `init()` and started via `start()`
+/// after app launch; Debug builds never start Sparkle.
 @MainActor
 @Observable
 public final class LiveUpdaterService: UpdaterService {
     public private(set) var canCheckForUpdates = false
     public var automaticallyChecksForUpdates: Bool {
         didSet {
-            // Only a change from the toggle: writing Sparkle's own value back would
-            // reschedule its checks for nothing.
             guard controller.updater.automaticallyChecksForUpdates != automaticallyChecksForUpdates
             else { return }
             controller.updater.automaticallyChecksForUpdates = automaticallyChecksForUpdates
@@ -20,23 +18,17 @@ public final class LiveUpdaterService: UpdaterService {
     }
 
     @ObservationIgnored private let controller: SPUStandardUpdaterController
+    @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var canCheckObservation: NSKeyValueObservation?
     @ObservationIgnored private var automaticChecksObservation: NSKeyValueObservation?
 
     public init() {
-        #if DEBUG
-            let startsUpdater = false
-        #else
-            let startsUpdater = true
-        #endif
         controller = SPUStandardUpdaterController(
-            startingUpdater: startsUpdater,
+            startingUpdater: false,
             updaterDelegate: nil,
             userDriverDelegate: nil
         )
         automaticallyChecksForUpdates = controller.updater.automaticallyChecksForUpdates
-        // Sparkle changes both on the main thread. It sets automaticallyChecksForUpdates
-        // itself when the user answers its question on the second launch.
         canCheckObservation = controller.updater.observe(\.canCheckForUpdates, options: [.initial, .new]) {
             [weak self] updater, _ in
             MainActor.assumeIsolated {
@@ -49,6 +41,14 @@ public final class LiveUpdaterService: UpdaterService {
                 self?.automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
             }
         }
+    }
+
+    public func start() {
+        guard !hasStarted else { return }
+        hasStarted = true
+        #if !DEBUG
+            controller.startUpdater()
+        #endif
     }
 
     public func checkForUpdates() {

@@ -26,11 +26,8 @@ public struct SettingsView: View {
     }
 }
 
-#Preview {
-    SettingsView(
-        model: SettingsModel(
-            updater: MockUpdaterService(),
-            preferences: MockPreferencesStore(),
-            appearance: MockAppearanceService()
-        ))
-}
+#if DEBUG
+    #Preview {
+        SettingsView(model: SettingsModel(platform: .mock()))
+    }
+#endif

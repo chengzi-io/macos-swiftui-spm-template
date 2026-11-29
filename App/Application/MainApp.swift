@@ -9,33 +9,32 @@ import SwiftUI
 @main
 struct MainApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var model = makeModel()
+    @State private var model: AppModel
+
+    init() {
+        let model = AppModel(services: makeServices())
+        _model = State(initialValue: model)
+        appDelegate.onLaunch = { model.start() }
+    }
 
     var body: some Scene {
         AppScenes(model: model)
     }
 }
 
-/// UI tests launch with UI_TESTING=1: mocks only, no network or system side effects.
-/// An environment variable, not an argument: AppKit reads `-key value` arguments as
-/// defaults and opens a leftover argument as a file, and then no window appears.
-/// Debug builds only: in a shipped app, an environment variable must not swap a live
-/// service (a license check, say) for its mock.
-private func makeModel() -> AppModel {
+/// UI tests launch with UI_TESTING=1 (Debug builds only): mocks only, no system side effects.
+private func makeServices() -> AppServices {
     #if DEBUG
         if ProcessInfo.processInfo.environment["UI_TESTING"] == "1" {
-            return AppModel(
-                noteService: MockNoteService(),
-                updater: MockUpdaterService(),
-                preferences: MockPreferencesStore(),
-                appearance: MockAppearanceService()
-            )
+            return .mock()
         }
     #endif
-    return AppModel(
-        noteService: LiveNoteService(),
-        updater: LiveUpdaterService(),
-        preferences: LivePreferencesStore(),
-        appearance: LiveAppearanceService()
+    return AppServices(
+        platform: PlatformServices(
+            updater: LiveUpdaterService(),
+            preferences: LivePreferencesStore(),
+            appearance: LiveAppearanceService()
+        ),
+        noteService: LiveNoteService()
     )
 }
