@@ -30,7 +30,7 @@ CI 会把它在 macOS 26 上画的那些渲染图作为这次运行的 `renders`
 | `make test` | 包的单元测试和渲染测试，不构建应用 | 每次改完 |
 | `make run` | 构建并启动 debug 版应用，日志打在终端里 | 想试一个改动 |
 | `make fmt` | 就地格式化 Swift 源码 | 提交之前 |
-| `make lint` | 格式化和 `scripts/dev/lint-rules.sh` | `make ci` 的一部分 |
+| `make lint` | 格式化和 `scripts/lint/checks/` 下的各项检查 | `make ci` 的一部分 |
 | `make lint-assets` | 用 actool 编译 asset catalog 和 `AppIcon.icon`，任何警告都失败 | 改了图标之后；`make ci` 的一部分 |
 | `make build` | 构建 debug 版 .app，ad-hoc 签名 | 想确认 app target 能构建 |
 | `make ci` | lint、test、lint-assets、build、smoke | 开 PR 之前 |

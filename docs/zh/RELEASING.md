@@ -141,7 +141,7 @@ atos -o <App>.app.dSYM/Contents/Resources/DWARF/<App> -arch arm64 -l <load addre
 ```
 
 `<App>` 是应用的名字，即 `App/Configs/Identity.xcconfig` 里的 `APP_NAME`。开源仓库里 dSYM
-可以公开；闭源应用的话，把它从 `scripts/release/draft.sh` 上传的资产里去掉，改读 artifact。
+可以公开；闭源应用的话，把它从 `scripts/release/create-draft-release.sh` 上传的资产里去掉，改读 artifact。
 
 ## Beta 渠道
 

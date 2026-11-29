@@ -16,7 +16,7 @@ public final class Bookmark {
     public var title: String
     public var createdAt: Date
 
-    public init(title: String, createdAt: Date = .now) {
+    public init(title: String, createdAt: Date) {
         self.title = title
         self.createdAt = createdAt
     }
@@ -66,8 +66,8 @@ public final class BookmarksModel {
         self.context = context
     }
 
-    public func add(title: String) {
-        context.insert(Bookmark(title: title))
+    public func add(title: String, createdAt: Date) {
+        context.insert(Bookmark(title: title, createdAt: createdAt))
         save()
     }
 
@@ -125,12 +125,14 @@ struct BookmarksView: View {
     }
 }
 
-#Preview {
-    let container = ModelContainer.libraryInMemory()
-    container.mainContext.insert(Bookmark(title: "Grapefruit"))
-    return BookmarksView(model: BookmarksModel(context: container.mainContext))
-        .modelContainer(container)
-}
+#if DEBUG
+    #Preview {
+        let container = ModelContainer.libraryInMemory()
+        container.mainContext.insert(Bookmark(title: "Grapefruit", createdAt: Date(timeIntervalSinceReferenceDate: 0)))
+        return BookmarksView(model: BookmarksModel(context: container.mainContext))
+            .modelContainer(container)
+    }
+#endif
 ```
 
 Tests run the model against an in-memory library. A second context sees only what was
@@ -148,7 +150,7 @@ struct BookmarksModelTests {
 
     @Test func addedBookmarkIsSaved() throws {
         let model = BookmarksModel(context: container.mainContext)
-        model.add(title: "Grapefruit")
+        model.add(title: "Grapefruit", createdAt: Date(timeIntervalSinceReferenceDate: 0))
         let saved = try ModelContext(container).fetch(FetchDescriptor<Bookmark>())
         #expect(saved.map(\.title) == ["Grapefruit"])
         #expect(!model.saveFailed)

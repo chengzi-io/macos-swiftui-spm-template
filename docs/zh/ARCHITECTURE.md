@@ -11,7 +11,7 @@ flowchart LR
     pkg["Package.swift、Sources/<br/>所有代码、string catalog"] --> xb
     shell["App/：Xcode 工程、<br/>@main、资源、AppIcon.icon"] --> xb
     cfg["App/Configs/<br/>xcconfig、Info.plist、entitlements"] --> xb
-    xb["xcodebuild<br/>编译、内嵌 Sparkle、签名"] --> app[".app"] --> smoke["scripts/dev/smoke.sh"]
+    xb["xcodebuild<br/>编译、内嵌 Sparkle、签名"] --> app[".app"] --> smoke["scripts/dev/smoke-test-app.sh"]
     pkg --> st["swift test<br/>单元测试和渲染测试，几秒"]
 ```
 
@@ -19,7 +19,7 @@ flowchart LR
 | --- | --- |
 | 所有代码在一个 Swift 包里 | `swift test` 不用构建应用就能构建它，所以测试循环只要几秒；Xcode 以外的编辑器也看得懂 |
 | 一个很薄的 Xcode 工程 | 只有 Xcode 会签名、内嵌框架、编译图标；设置放在 `App/Configs/*.xcconfig` 里，不在工程里 |
-| `scripts/dev/build.sh` | 加上版本号和 commit 数；发版构建再加上一个用 Developer ID 签名的通用归档 |
+| `scripts/dev/build-debug-app.sh` | 加上版本号和 commit 数；发版构建再加上一个用 Developer ID 签名的通用归档 |
 
 ## 分层
 

@@ -34,14 +34,14 @@ run: ## Build and run the debug app; ARGS="..."
 
 ##@ Develop
 
-# The view render tests write .build/renders/; clear the last run's, so a removed test
-# leaves no image behind. FILTER narrows the run to the suites its regex matches
-# (`make test FILTER=Notes`); the images go either way, so none survives a run that did
-# not draw it. The import check fails on an import of a module the target does not
-# declare, as Package.swift's dependencies would otherwise be enforced only by build order.
+# The view render tests write .build/renders/; clear the last run's on an unfiltered
+# run, so a removed test leaves no image behind. FILTER narrows the run to the suites
+# its regex matches (`make test FILTER=Notes`) and keeps existing renders. The import
+# check fails on an import of a module the target does not declare, as Package.swift's
+# dependencies would otherwise be enforced only by build order.
 .PHONY: test
 test: ## Unit and render tests, in seconds; FILTER=<regex>
-	rm -rf .build/renders
+	$(if $(FILTER),,rm -rf .build/renders)
 	swift test --explicit-target-dependency-import-check error $(if $(FILTER),--filter '$(FILTER)')
 
 .PHONY: fmt
@@ -50,15 +50,15 @@ fmt: ## Format Swift sources
 
 .PHONY: lint
 lint: ## Formatting and the project's rules
-	scripts/dev/lint-rules.sh
+	scripts/dev/lint.sh
 
 # Scaffolding a feature is how a person adds one: the script writes the files, declares
 # the targets and the scheme entry, and prints the two lines that wire it. NAME is the
-# area (Library), CORES the targets its code uses ("Notes Platform").
+# area (Library), CORES the targets its code uses ("Platform").
 .PHONY: feature
 feature: ## Add a <Name>Feature target; NAME=<Area> CORES="..."
 	@[[ -n "$(strip $(NAME))" ]] || { echo 'usage: make feature NAME=<Area> [CORES="<Core> ..."]' >&2; exit 1; }
-	scripts/dev/feature.sh $(strip $(NAME)) $(strip $(CORES))
+	scripts/dev/add-feature.sh $(strip $(NAME)) $(strip $(CORES))
 
 .PHONY: ci
 ci: lint test lint-assets build smoke ## The definition of done: lint, test, assets, build, smoke
@@ -71,11 +71,11 @@ lint-assets:
 
 .PHONY: build
 build:
-	scripts/dev/build.sh
+	scripts/dev/build-debug-app.sh
 
 .PHONY: smoke
 smoke:
-	scripts/dev/smoke.sh $(APP)
+	scripts/dev/smoke-test-app.sh $(APP)
 
 # UI tests drive the real mouse and keyboard on this Mac, so they stay out of
 # `make test` and `make ci`; GitHub CI runs them. The result bundle holds the failure
@@ -109,4 +109,4 @@ sparkle-key: ## Create or restore the update-signing key (once per app); RESTORE
 
 .PHONY: release
 release: ## Full release build into dist/ (the Release workflow runs it)
-	scripts/release/build.sh
+	scripts/release/run-release.sh
